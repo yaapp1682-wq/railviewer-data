@@ -1,9 +1,9 @@
 # railways.db スキーマ
 
 my鉄道マップ が同梱する鉄道データベースのスキーマです。
-行数は 2026-10-13 時点のビルド（リリース v1.0.7・アプリ 1.1.1 同梱）のもので、リリースにより変動します。
+行数は 2026-12-08 時点のビルド（リリース v1.0.9・アプリ 1.1.8 同梱）のもので、リリースにより変動します。
 
-## lines（路線 / 652行）
+## lines（路線 / 726行）
 
 名寄せ・統合後の「1 本の路線」。
 
@@ -13,7 +13,7 @@ my鉄道マップ が同梱する鉄道データベースのスキーマです�
 | display_name | TEXT | 表示名（例: 山手線） |
 | normalized_name | TEXT | 検索用正規化名 |
 | yomi | TEXT | ふりがな（OSM name:ja-Hira 由来。無い場合あり） |
-| rail_type | TEXT | 種別: shinkansen / jr / subway / private / monorail / tram / light_rail / funicular |
+| rail_type | TEXT | 種別: shinkansen / jr / subway / private / monorail / agt（新交通）/ tram / light_rail / funicular / ropeway（ロープウェイ） |
 | operator | TEXT | 事業者名 |
 | network | TEXT | 路線網（OSM network タグ） |
 | line_code | TEXT | 路線記号（JY 等） |
@@ -28,7 +28,7 @@ my鉄道マップ が同梱する鉄道データベースのスキーマです�
 | name_en | TEXT | 英語名（例: Yamanote Line。無い場合あり） |
 | name_fold / name_en_fold | TEXT | 検索用に表記をそろえた名前（例: 山手線 / yamanoteline） |
 
-## line_segments（描画セグメント / 121,628行）
+## line_segments（描画セグメント / 121,702行）
 
 OSM way 単位のジオメトリ。地図描画に使用。
 
@@ -45,7 +45,7 @@ OSM way 単位のジオメトリ。地図描画に使用。
 | geometry_blob | BLOB | 頂点列。little-endian float32 の (lat, lon) 連続（`<Nf`） |
 | min_lat / max_lat / min_lon / max_lon | REAL | バウンディングボックス |
 
-## stations（駅 / 9,148行）
+## stations（駅 / 9,295行）
 
 | 列 | 型 | 内容 |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ OSM way 単位のジオメトリ。地図描画に使用。
 | name_fold / name_en_fold | TEXT | 検索用に表記をそろえた名前（例: 渋谷 / shibuya） |
 | name_lc / yomi_lc | TEXT | 現地の言葉の名前・読み（海外の路線データ用。日本では空） |
 
-## line_stations（路線⇔停車駅 / 11,534行）
+## line_stations（路線⇔停車駅 / 11,686行）
 
 路線ごとの停車駅リスト（順序付き）。
 
@@ -76,7 +76,7 @@ OSM way 単位のジオメトリ。地図描画に使用。
 | chainage_m | REAL | 路線起点からのキロ程（m） |
 | section | INTEGER | 区間番号（分断路線は複数区間） |
 
-## routes / route_stops（経路 / 829行・12,118行）
+## routes / route_stops（経路 / 903行・12,270行）
 
 OSM のルートリレーション由来の停車順。line_stations と併用。
 
@@ -92,7 +92,7 @@ OSM のルートリレーション由来の停車順。line_stations と併用�
 | --- | --- |
 | route_id / seq / station_id / chainage_m | ルートID・順序・駅ID・キロ程 |
 
-## line_adjacency（駅隣接グラフ / 10,893行）
+## line_adjacency（駅隣接グラフ / 10,971行）
 
 線路ジオメトリから構築した駅の隣接関係。路線詳細の
 分岐・環状・分断表示（位相表示）に使用。
@@ -159,13 +159,24 @@ train_paths の経路ごとの、単線の区間と行き違いできる駅（20
 | runs | BLOB | 単線の区間（始め・終わりのキロ程 m の組。little-endian float64） |
 | pass_ids | BLOB | 単線の区間の中で行き違いできる駅ID（little-endian int64） |
 
-## line_overview / line_overview2（縮小表示用の線 / 30,887行・30,887行）
+## line_extra_tracks（待避線のある駅 / 1,739行）
+
+駅の所で線路が多い駅（待避線・通過線のある駅）。路線の線路（渡り線・車庫・引き込み線を除く）が駅のホームの位置から 22 m 以内に
+何本通るかを数え、その路線の中央値より多く 3 本以上ある駅（2026-12 追加）。
+
+| 列 | 型 | 内容 |
+| --- | --- | --- |
+| line_id | INTEGER | 路線ID |
+| station_id | INTEGER | 駅ID |
+| tracks | INTEGER | 駅の所の線路の本数 |
+
+## line_overview / line_overview2（縮小表示用の線 / 30,961行・30,961行）
 
 地図を広く表示したとき用に、線の点を間引いたもの（2026-10 追加）。
 列は ov_id（PK）・line_id・geometry_blob（line_segments と同じ形式）・min_lat / max_lat / min_lon / max_lon。
 line_overview がより粗く、line_overview2 はその中間の縮尺用です。
 
-## station_grams（駅名検索用 / 103,615行）
+## station_grams（駅名検索用 / 105,894行）
 
 駅名（表示名・読み・英語名など）の 2 文字ずつの組と駅ID（gram, station_id）。駅名検索の索引です（2026-10 追加）。
 
